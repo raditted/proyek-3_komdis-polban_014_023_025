@@ -66,7 +66,7 @@ Pelanggaran terhadap aturan di bawah ini akan merusak integrasi tim dan menyebab
    - Perubahan status kasus dilakukan lewat method transisi terpusat (`$laporan->transitionTo(...)`) agar `LaporanObserver` mencatat `RiwayatStatus` tanpa duplikasi.
 7. **ATURAN 2 BRANCH (`main` = PRODUCTION, `development` = KERJA TIM):**
    - **DILARANG KERAS** push langsung ke `main` maupun `development`, dan **DILARANG** membuka PR fitur ke `main`.
-   - Semua branch fitur (`feat/dev-xx-nama-singkat` atau `fix/dev-xx-nama-singkat`) **WAJIB dibuat dari `development`** dan di-PR kembali ke **`development`**.
+   - Semua branch fitur **WAJIB dibuat dari `development`**, menyertakan nama panggilan anggota (`radit`/`kevin`/`rifq`), dan di-PR kembali ke **`development`** dengan format `<tipe>/dev-<nomor>-<nama>-<deskripsi-singkat>` (contoh: `feat/dev-01-radit-foundation`, `feat/dev-02-kevin-master-komdis`, `feat/dev-03-rifq-buat-laporan`, `fix/dev-05-kevin-...`).
    - Folder `docs/` masuk `.gitignore` dan **TIDAK BOLEH** dipaksa commit (`git add -f`) ke branch mana pun. File `AGENTS.md` hanya hidup di `development` dan **TIDAK BOLEH** masuk `main`.
 
 ---
@@ -93,7 +93,7 @@ Jika butuh menambah kolom database, mengubah relasi Model, atau mengedit file mi
 ## 5. Checklist Wajib Sebelum Mengatakan "Task Selesai"
 
 - [ ] Identitas user (Radit / Kevin / Rif'q) & mode kerja sudah jelas, dan hanya file milik user tersebut yang diubah/dibahas.
-- [ ] Branch aktif adalah `feat/dev-xx-...` dari `development` (bukan `main` maupun `development`).
+- [ ] Branch aktif adalah `feat/dev-xx-<nama>-...` dari `development` (bukan `main` maupun `development`).
 - [ ] `git diff --stat` sudah dicek — tidak ada file terlarang, migration lama, atau folder `docs/` yang ikut masuk commit.
 - [ ] `composer test`, `npm run check`, dan `npm run types:check` semuanya lulus tanpa error.
 - [ ] Semua Business Rule (BR) dan Acceptance Criteria (AC) positive & negative case telah diuji.
