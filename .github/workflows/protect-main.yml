@@ -1,0 +1,53 @@
+name: Production Branch Guard
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+jobs:
+  production-guard:
+    name: Cek Branch Production (main)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validasi Sumber PR (Hanya release/* atau hotfix/*)
+        if: github.event_name == 'pull_request'
+        run: |
+          HEAD_REF="${{ github.head_ref }}"
+          if [[ ! "$HEAD_REF" =~ ^(release|hotfix)/.+ ]]; then
+            echo "::error::PR ke 'main' hanya diperbolehkan dari branch 'release/*' atau 'hotfix/*'."
+            echo "::error::Arahkan PR fitur (feat/*, fix/*) ke branch 'development'."
+            exit 1
+          fi
+          echo "OK: Branch sumber valid (${HEAD_REF})."
+
+      - name: Checkout Hasil Merge
+        uses: actions/checkout@v4
+
+      - name: Validasi Kebersihan File Production
+        run: |
+          FORBIDDEN=()
+
+          if [ -e "AGENTS.md" ]; then
+            FORBIDDEN+=("AGENTS.md")
+          fi
+
+          if [ -d "docs" ]; then
+            while IFS= read -r file; do
+              FORBIDDEN+=("$file")
+            done < <(find docs -type f | sort)
+          fi
+
+          if [ "${#FORBIDDEN[@]}" -gt 0 ]; then
+            echo "::error::File internal pengembangan terdeteksi dan tidak boleh masuk ke branch main:"
+            for f in "${FORBIDDEN[@]}"; do
+              echo "  - $f"
+            done
+            exit 1
+          fi
+
+          echo "OK: Branch main bersih."
