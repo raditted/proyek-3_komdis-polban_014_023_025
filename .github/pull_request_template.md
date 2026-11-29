@@ -1,5 +1,5 @@
 - **Task:** `DEV-XX`
 - **PIC:** Radit / Kevin / Rif'q
 - **Ringkasan perubahan:**
-  - 
-- **Catatan tes:** *(contoh: `composer test` & cek di browser aman)*
+    -
+- **Catatan tes:** _(contoh: ss atau copas output `composer test`, atau ss tampilan browser)_
