@@ -10,8 +10,8 @@ enum JenisAnggotaKomdis: string
     public function label(): string
     {
         return match ($this) {
-            self::PUSAT => 'Komdis Pusat',
-            self::JURUSAN => 'Komdis Jurusan',
+            self::PUSAT => 'Pengurus Inti Pusat',
+            self::JURUSAN => 'Perwakilan Jurusan',
         };
     }
 }

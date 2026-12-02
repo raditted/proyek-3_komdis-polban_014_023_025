@@ -39,7 +39,7 @@ class User extends Authenticatable
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'role' => 'pelapor',
+        'role' => 'komdis_pusat',
     ];
 
     /**
@@ -72,14 +72,6 @@ class User extends Authenticatable
     public function anggotaKomdis(): HasOne
     {
         return $this->hasOne(AnggotaKomdis::class);
-    }
-
-    /**
-     * @return HasMany<Laporan, $this>
-     */
-    public function laporanDilaporkan(): HasMany
-    {
-        return $this->hasMany(Laporan::class, 'pelapor_id');
     }
 
     /**

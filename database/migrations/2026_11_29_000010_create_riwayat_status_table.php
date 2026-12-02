@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('riwayat_status', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('laporan_id')->constrained('laporan')->cascadeOnDelete();
-            $table->foreignId('pelaku_id')->constrained('users')->restrictOnDelete();
+            $table->foreignId('pelaku_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('status_lama', 30)->nullable();
             $table->string('status_baru', 30);
             $table->text('catatan')->nullable();

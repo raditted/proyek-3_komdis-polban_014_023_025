@@ -14,7 +14,7 @@ return new class extends Migration
     {
         Schema::table('users', function (Blueprint $table): void {
             $table->string('nim_nip', 30)->nullable()->unique()->after('id');
-            $table->string('role', 30)->default(RoleUser::PELAPOR->value)->after('password');
+            $table->string('role', 30)->default(RoleUser::KOMDIS_PUSAT->value)->after('password');
             $table->index('role');
         });
     }

@@ -26,12 +26,12 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'nim_nip' => fake()->unique()->numerify('251511###'),
+            'nim_nip' => fake()->unique()->numerify('198001##########'),
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
-            'role' => RoleUser::PELAPOR,
+            'role' => RoleUser::KOMDIS_PUSAT,
             'remember_token' => Str::random(10),
         ];
     }
@@ -43,14 +43,6 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
-        ]);
-    }
-
-    public function komdisJurusan(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'nim_nip' => fake()->unique()->numerify('198704##########'),
-            'role' => RoleUser::KOMDIS_JURUSAN,
         ]);
     }
 

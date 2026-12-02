@@ -1,47 +1,77 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
-import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
+import { Head, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { dashboard } from '@/routes';
+import type { BreadcrumbItem } from '@/types';
 
 defineOptions({
     layout: {
         breadcrumbs: [
             {
-                title: 'Dashboard',
+                title: 'Beranda',
                 href: dashboard(),
             },
-        ],
+        ] satisfies BreadcrumbItem[],
     },
 });
+
+const page = usePage();
+const user = computed(() => page.props.auth.user);
 </script>
 
 <template>
-    <Head title="Dashboard" />
+    <Head title="Beranda — Komdis POLBAN" />
 
-    <div
-        class="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4"
-    >
-        <div class="grid auto-rows-min gap-4 md:grid-cols-3">
-            <div
-                class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
+    <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
+        <div
+            class="rounded-xl border border-sidebar-border/70 bg-card p-6 shadow-xs"
+        >
+            <p
+                class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
             >
-                <PlaceholderPattern />
-            </div>
+                Portal Internal Komdis POLBAN
+            </p>
+            <h1 class="mt-1 text-2xl font-bold tracking-tight">
+                Selamat datang, {{ user.name }}
+            </h1>
             <div
-                class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
+                class="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted-foreground"
             >
-                <PlaceholderPattern />
-            </div>
-            <div
-                class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
-            >
-                <PlaceholderPattern />
+                <span>
+                    NIP:
+                    <strong class="text-foreground">{{
+                        user.nim_nip ?? '-'
+                    }}</strong>
+                </span>
+                <span>•</span>
+                <span>
+                    Peran:
+                    <strong class="text-foreground">{{
+                        user.role_label
+                    }}</strong>
+                </span>
             </div>
         </div>
+
         <div
-            class="relative min-h-[100vh] flex-1 rounded-xl border border-sidebar-border/70 md:min-h-min dark:border-sidebar-border"
+            class="rounded-xl border border-sidebar-border/70 bg-card p-6 shadow-xs"
         >
-            <PlaceholderPattern />
+            <h2 class="text-base font-semibold">
+                Referensi Alur 6 Status Kasus
+            </h2>
+            <p class="mt-1 text-sm text-muted-foreground">
+                Setiap kasus bergerak berurutan sesuai state machine Kontrak v2
+                Komdis POLBAN.
+            </p>
+            <div class="mt-4 flex flex-wrap gap-2">
+                <StatusBadge status="diajukan" />
+                <StatusBadge status="ditolak" />
+                <StatusBadge status="dalam_investigasi" />
+                <StatusBadge status="menunggu_keputusan" />
+                <StatusBadge status="diputuskan" />
+                <StatusBadge status="selesai" />
+            </div>
         </div>
     </div>
 </template>

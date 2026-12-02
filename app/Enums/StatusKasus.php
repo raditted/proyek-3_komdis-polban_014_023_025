@@ -5,7 +5,6 @@ namespace App\Enums;
 enum StatusKasus: string
 {
     case DIAJUKAN = 'diajukan';
-    case DIVERIFIKASI = 'diverifikasi';
     case DITOLAK = 'ditolak';
     case DALAM_INVESTIGASI = 'dalam_investigasi';
     case MENUNGGU_KEPUTUSAN = 'menunggu_keputusan';
@@ -16,7 +15,6 @@ enum StatusKasus: string
     {
         return match ($this) {
             self::DIAJUKAN => 'Diajukan',
-            self::DIVERIFIKASI => 'Diverifikasi',
             self::DITOLAK => 'Ditolak',
             self::DALAM_INVESTIGASI => 'Dalam Investigasi',
             self::MENUNGGU_KEPUTUSAN => 'Menunggu Keputusan',
@@ -31,8 +29,7 @@ enum StatusKasus: string
     public function allowedTransitions(): array
     {
         return match ($this) {
-            self::DIAJUKAN => [self::DIVERIFIKASI, self::DITOLAK],
-            self::DIVERIFIKASI => [self::DALAM_INVESTIGASI],
+            self::DIAJUKAN => [self::DALAM_INVESTIGASI, self::DITOLAK],
             self::DITOLAK => [],
             self::DALAM_INVESTIGASI => [self::MENUNGGU_KEPUTUSAN],
             self::MENUNGGU_KEPUTUSAN => [self::DIPUTUSKAN, self::DALAM_INVESTIGASI],
