@@ -9,15 +9,29 @@ test('login screen can be rendered', function () {
     $response->assertOk();
 });
 
-test('users can authenticate using the login screen', function () {
-    $user = User::factory()->create();
+test('users can authenticate using email via identifier', function () {
+    $user = User::factory()->komdisPusat()->create();
 
     $response = $this->post(route('login.store'), [
-        'email' => $user->email,
+        'identifier' => $user->email,
         'password' => 'password',
     ]);
 
-    $this->assertAuthenticated();
+    $this->assertAuthenticatedAs($user);
+    $response->assertRedirect(route('dashboard', absolute: false));
+});
+
+test('users can authenticate using nip via identifier', function () {
+    $user = User::factory()->direktur()->create([
+        'nim_nip' => '197503152005011099',
+    ]);
+
+    $response = $this->post(route('login.store'), [
+        'identifier' => '197503152005011099',
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($user);
     $response->assertRedirect(route('dashboard', absolute: false));
 });
 
@@ -25,7 +39,7 @@ test('users can not authenticate with invalid password', function () {
     $user = User::factory()->create();
 
     $this->post(route('login.store'), [
-        'email' => $user->email,
+        'identifier' => $user->email,
         'password' => 'wrong-password',
     ]);
 
@@ -48,7 +62,7 @@ test('users are rate limited', function () {
     RateLimiter::increment(md5('login'.implode('|', [$user->email, '127.0.0.1'])), amount: 5);
 
     $response = $this->post(route('login.store'), [
-        'email' => $user->email,
+        'identifier' => $user->email,
         'password' => 'wrong-password',
     ]);
 

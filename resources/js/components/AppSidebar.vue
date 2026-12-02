@@ -1,6 +1,15 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
-import { BookOpen, FolderGit2, LayoutGrid } from '@lucide/vue';
+import { Link, usePage } from '@inertiajs/vue3';
+import {
+    BarChart3,
+    BookOpen,
+    Briefcase,
+    FilePlus,
+    LayoutGrid,
+    Scale,
+    Users,
+} from '@lucide/vue';
+import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -14,27 +23,82 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
-import type { NavItem } from '@/types';
+import { dashboard, home } from '@/routes';
+import type { NavItem, RoleUser } from '@/types';
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-];
+const page = usePage();
+const userRole = computed<RoleUser | undefined>(
+    () => page.props.auth?.user?.role,
+);
+
+const mainNavItems = computed<NavItem[]>(() => {
+    const base: NavItem[] = [
+        {
+            title: 'Beranda',
+            href: dashboard(),
+            icon: LayoutGrid,
+        },
+    ];
+
+    switch (userRole.value) {
+        case 'komdis_pusat':
+            return [
+                ...base,
+                {
+                    title: 'Daftar Kasus',
+                    href: '/kasus',
+                    icon: Briefcase,
+                },
+                {
+                    title: 'Kriteria Pelanggaran',
+                    href: '/master/kriteria',
+                    icon: BookOpen,
+                },
+                {
+                    title: 'Anggota Komdis',
+                    href: '/master/anggota-komdis',
+                    icon: Users,
+                },
+                {
+                    title: 'Report Rekap',
+                    href: '/report/rekap',
+                    icon: BarChart3,
+                },
+            ];
+        case 'direktur':
+            return [
+                ...base,
+                {
+                    title: 'Tinjau Rekomendasi',
+                    href: '/direktur/keputusan',
+                    icon: Scale,
+                },
+                {
+                    title: 'Daftar Kasus',
+                    href: '/kasus',
+                    icon: Briefcase,
+                },
+                {
+                    title: 'Report Rekap',
+                    href: '/report/rekap',
+                    icon: BarChart3,
+                },
+            ];
+        default:
+            return base;
+    }
+});
 
 const footerNavItems: NavItem[] = [
     {
-        title: 'Repository',
-        href: 'https://github.com/laravel/vue-starter-kit',
-        icon: FolderGit2,
+        title: 'Halaman Informasi',
+        href: home(),
+        icon: BookOpen,
     },
     {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#vue',
-        icon: BookOpen,
+        title: 'Form Lapor Publik',
+        href: '/lapor',
+        icon: FilePlus,
     },
 ];
 </script>
