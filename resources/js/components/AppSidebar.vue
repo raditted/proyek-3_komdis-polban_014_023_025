@@ -74,11 +74,6 @@ const mainNavItems = computed<NavItem[]>(() => {
                     icon: Scale,
                 },
                 {
-                    title: 'Daftar Kasus',
-                    href: '/kasus',
-                    icon: Briefcase,
-                },
-                {
                     title: 'Report Rekap',
                     href: '/report/rekap',
                     icon: BarChart3,

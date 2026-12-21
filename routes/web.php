@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\FileAccessController;
+use App\Http\Controllers\Kasus\KasusShowController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
@@ -10,6 +11,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 Route::middleware(['auth'])->group(function () {
+    Route::get('kasus/{laporan}', KasusShowController::class)
+        ->whereNumber('laporan')
+        ->name('kasus.show');
     Route::get('files/bukti/{bukti}', [FileAccessController::class, 'showBukti'])
         ->name('files.bukti.show');
     Route::get('files/sk/{laporan}', [FileAccessController::class, 'showSk'])
