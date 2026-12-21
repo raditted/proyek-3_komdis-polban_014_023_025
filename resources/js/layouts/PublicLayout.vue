@@ -11,7 +11,10 @@ const mobileMenuOpen = ref(false);
 </script>
 
 <template>
-    <div class="flex min-h-dvh flex-col bg-slate-50 text-slate-900">
+    <div
+        class="flex min-h-dvh flex-col bg-slate-50 text-slate-900"
+        style="color-scheme: light"
+    >
         <header
             class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur"
         >
@@ -53,7 +56,7 @@ const mobileMenuOpen = ref(false);
                         as-child
                         size="sm"
                         variant="outline"
-                        class="border-[#0B4EA2] text-[#0B4EA2] hover:bg-blue-50"
+                        class="border-[#0B4EA2] bg-white text-[#0B4EA2] hover:bg-blue-50 dark:bg-white dark:hover:bg-blue-50"
                     >
                         <Link href="/lapor">Lapor</Link>
                     </Button>
@@ -101,7 +104,7 @@ const mobileMenuOpen = ref(false);
                     <Button
                         as-child
                         variant="outline"
-                        class="w-full border-[#0B4EA2] text-[#0B4EA2] hover:bg-blue-50"
+                        class="w-full border-[#0B4EA2] bg-white text-[#0B4EA2] hover:bg-blue-50 dark:bg-white dark:hover:bg-blue-50"
                     >
                         <Link href="/lapor" @click="mobileMenuOpen = false">
                             Lapor
