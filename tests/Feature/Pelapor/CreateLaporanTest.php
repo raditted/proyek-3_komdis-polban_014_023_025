@@ -17,26 +17,23 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
-function seedKriteriaAktif(): KriteriaPelanggaran
-{
-    return KriteriaPelanggaran::query()->create([
-        'kode' => 'KDP-01',
-        'versi' => 1,
-        'kategori_aturan' => KategoriAturan::KEDISIPLINAN->value,
-        'nama_pelanggaran' => 'Pemalsuan Tanda Tangan atau Surat',
-        'tingkat' => TingkatPelanggaran::BERAT->value,
-        'dokumen_sumber' => 'Peraturan Kedisiplinan Mahasiswa Polban 2012',
-        'pasal' => 'Pasal 12 Ayat (1)',
-        'deskripsi' => 'Memalsukan tanda tangan atau dokumen resmi.',
-        'sanksi_minimal' => 'Skorsing minimal 6 bulan (huruf e)',
-        'sanksi_maksimal' => 'Dikeluarkan permanen / DO (huruf f)',
-        'status' => StatusKriteria::AKTIF->value,
-    ]);
-}
+$createKriteriaAktif = static fn (): KriteriaPelanggaran => KriteriaPelanggaran::query()->create([
+    'kode' => 'KDP-01',
+    'versi' => 1,
+    'kategori_aturan' => KategoriAturan::KEDISIPLINAN->value,
+    'nama_pelanggaran' => 'Pemalsuan Tanda Tangan atau Surat',
+    'tingkat' => TingkatPelanggaran::BERAT->value,
+    'dokumen_sumber' => 'Peraturan Kedisiplinan Mahasiswa Polban 2012',
+    'pasal' => 'Pasal 12 Ayat (1)',
+    'deskripsi' => 'Memalsukan tanda tangan atau dokumen resmi.',
+    'sanksi_minimal' => 'Skorsing minimal 6 bulan (huruf e)',
+    'sanksi_maksimal' => 'Dikeluarkan permanen / DO (huruf f)',
+    'status' => StatusKriteria::AKTIF->value,
+]);
 
-test('DEV-03: publik tanpa login dapat membuka form lapor dan hanya melihat kriteria aktif', function () {
+test('AC-03: publik tanpa login dapat membuka form lapor dan hanya melihat kriteria aktif', function () use ($createKriteriaAktif) {
     Jurusan::query()->create(['kode' => 'JTK', 'nama' => 'Teknik Komputer dan Informatika']);
-    $aktif = seedKriteriaAktif();
+    $aktif = $createKriteriaAktif();
 
     KriteriaPelanggaran::query()->create([
         'kode' => 'KDP-99',
@@ -63,11 +60,11 @@ test('DEV-03: publik tanpa login dapat membuka form lapor dan hanya melihat krit
             ->where('kriteriaList.0.kode', 'KDP-01'));
 });
 
-test('DEV-03: pelapor publik dapat mengirim laporan dengan bukti privat, notifikasi komdis, dan halaman konfirmasi aman BR-04', function () {
+test('AC-03 & AC-06: pelapor publik dapat mengirim laporan dengan bukti privat, notifikasi komdis, dan konfirmasi aman BR-04', function () use ($createKriteriaAktif) {
     Storage::fake('local');
 
     $jurusan = Jurusan::query()->create(['kode' => 'JTK', 'nama' => 'Teknik Komputer dan Informatika']);
-    $kriteria = seedKriteriaAktif();
+    $kriteria = $createKriteriaAktif();
     $komdis = User::factory()->komdisPusat()->create();
     $direktur = User::factory()->direktur()->create();
 
@@ -125,9 +122,13 @@ test('DEV-03: pelapor publik dapat mengirim laporan dengan bukti privat, notifik
             ->missing('submittedLaporan.email_pelapor')
             ->missing('submittedLaporan.terlapor_nama')
             ->missing('submittedLaporan.terlapor_nim'));
+
+    // AC-06: publik tanpa login tidak bisa mengakses URL bukti privat secara langsung.
+    $this->get(route('files.bukti.show', $bukti))
+        ->assertRedirect(route('login'));
 });
 
-test('DEV-03: pengiriman ditolak jika nomor HP kosong, captcha salah, atau kriteria berstatus arsip', function () {
+test('AC-04: pengiriman ditolak jika nomor HP kosong, tanpa bukti, captcha salah, atau kriteria arsip', function () {
     $jurusan = Jurusan::query()->create(['kode' => 'JTE', 'nama' => 'Teknik Elektro']);
 
     $arsip = KriteriaPelanggaran::query()->create([
@@ -160,9 +161,60 @@ test('DEV-03: pengiriman ditolak jika nomor HP kosong, captcha salah, atau krite
         ->assertSessionHasErrors([
             'no_hp_pelapor',
             'kriteria_dugaan_id',
+            'bukti',
             'persetujuan_itikad_baik',
             'captcha_jawaban',
-        ]);
+        ])
+        ->assertSessionMissing('pelapor_captcha_answer');
 
     expect(Laporan::query()->count())->toBe(0);
+});
+
+test('AC-04: bukti dengan format tidak diizinkan atau melebihi 10 MB ditolak', function () use ($createKriteriaAktif) {
+    Storage::fake('local');
+
+    $jurusan = Jurusan::query()->create(['kode' => 'JTM', 'nama' => 'Teknik Mesin']);
+    $kriteria = $createKriteriaAktif();
+
+    $docx = UploadedFile::fake()->create(
+        'bukti-word.docx',
+        200,
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    );
+    $oversizedPdf = UploadedFile::fake()->create('bukti-besar.pdf', 10241, 'application/pdf');
+
+    $this->withSession(['pelapor_captcha_answer' => 5])
+        ->post(route('pelapor.laporan.store'), [
+            'nama_pelapor' => 'Pelapor Uji',
+            'no_hp_pelapor' => '081234567891',
+            'status_pelapor' => StatusPelapor::STAF->value,
+            'terlapor_nama' => 'Terlapor Uji',
+            'jurusan_id' => $jurusan->id,
+            'kriteria_dugaan_id' => $kriteria->id,
+            'tanggal_kejadian' => now()->toDateString(),
+            'uraian' => 'Kronologi lengkap untuk pengujian validasi berkas bukti.',
+            'bukti' => [
+                ['jenis_bukti' => JenisBukti::DOKUMEN->value, 'file' => $docx],
+                ['jenis_bukti' => JenisBukti::SURAT->value, 'file' => $oversizedPdf],
+            ],
+            'persetujuan_itikad_baik' => true,
+            'captcha_jawaban' => 5,
+        ])
+        ->assertSessionHasErrors([
+            'bukti.0.file',
+            'bukti.1.file',
+        ]);
+
+    expect(Laporan::query()->count())->toBe(0)
+        ->and(Bukti::query()->count())->toBe(0);
+});
+
+test('anti-spam: endpoint kirim laporan publik dibatasi rate limit throttle', function () {
+    for ($attempt = 1; $attempt <= 10; $attempt++) {
+        $response = $this->post(route('pelapor.laporan.store'), []);
+        expect($response->status())->not->toBe(429);
+    }
+
+    $this->post(route('pelapor.laporan.store'), [])
+        ->assertTooManyRequests();
 });

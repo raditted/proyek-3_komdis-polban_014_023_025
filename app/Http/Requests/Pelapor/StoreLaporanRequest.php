@@ -7,6 +7,7 @@ use App\Enums\StatusKriteria;
 use App\Enums\StatusPelapor;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -39,9 +40,9 @@ class StoreLaporanRequest extends FormRequest
             'tanggal_kejadian' => ['required', 'date', 'before_or_equal:today'],
             'uraian' => ['required', 'string', 'min:20', 'max:5000'],
             'penerbit_dokumen' => ['nullable', 'string', 'max:255'],
-            'bukti' => ['nullable', 'array', 'max:5'],
+            'bukti' => ['required', 'array', 'min:1', 'max:5'],
             'bukti.*.jenis_bukti' => ['required', Rule::enum(JenisBukti::class)],
-            'bukti.*.file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx', 'max:10240'],
+            'bukti.*.file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
             'persetujuan_itikad_baik' => ['accepted'],
             'captcha_jawaban' => [
                 'required',
@@ -76,12 +77,23 @@ class StoreLaporanRequest extends FormRequest
             'tanggal_kejadian.before_or_equal' => 'Tanggal kejadian tidak boleh melebihi hari ini.',
             'uraian.required' => 'Kronologi kejadian wajib diisi.',
             'uraian.min' => 'Kronologi kejadian minimal 20 karakter agar dapat ditindaklanjuti.',
+            'bukti.required' => 'Minimal 1 berkas bukti pendukung wajib diunggah.',
+            'bukti.min' => 'Minimal 1 berkas bukti pendukung wajib diunggah.',
             'bukti.max' => 'Maksimal 5 berkas bukti yang dapat diunggah sekaligus.',
+            'bukti.*.jenis_bukti.required' => 'Jenis bukti wajib dipilih.',
+            'bukti.*.file.required' => 'Berkas bukti wajib dipilih.',
             'bukti.*.file.max' => 'Ukuran setiap berkas bukti maksimal 10 MB.',
-            'bukti.*.file.mimes' => 'Format berkas bukti harus PDF, JPG, JPEG, PNG, DOC, atau DOCX.',
+            'bukti.*.file.mimes' => 'Format berkas bukti harus PDF, JPG, JPEG, atau PNG.',
             'persetujuan_itikad_baik.accepted' => 'Anda harus menyetujui pernyataan itikad baik sebelum mengirim laporan.',
             'captcha_jawaban.required' => 'Jawaban verifikasi anti-spam wajib diisi.',
             'captcha_jawaban.integer' => 'Jawaban verifikasi anti-spam harus berupa angka.',
         ];
+    }
+
+    protected function failedValidation(Validator $validator): void
+    {
+        $this->session()->forget('pelapor_captcha_answer');
+
+        parent::failedValidation($validator);
     }
 }

@@ -13,6 +13,9 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
 
 class CreateLaporanAction
 {
@@ -24,84 +27,97 @@ class CreateLaporanAction
      */
     public function handle(array $data, array $buktiItems = []): Laporan
     {
-        return DB::transaction(function () use ($data, $buktiItems): Laporan {
-            $jurusanId = (int) $data['jurusan_id'];
-            $terlaporNama = trim((string) $data['terlapor_nama']);
-            $terlaporNim = isset($data['terlapor_nim']) && trim((string) $data['terlapor_nim']) !== ''
-                ? trim((string) $data['terlapor_nim'])
-                : null;
+        /** @var list<string> $storedPaths */
+        $storedPaths = [];
 
-            $terlapor = $terlaporNim !== null
-                ? Terlapor::query()->firstOrCreate(
-                    ['nim' => $terlaporNim],
-                    [
+        try {
+            return DB::transaction(function () use ($data, $buktiItems, &$storedPaths): Laporan {
+                $jurusanId = (int) $data['jurusan_id'];
+                $terlaporNama = trim((string) $data['terlapor_nama']);
+                $terlaporNim = isset($data['terlapor_nim']) && trim((string) $data['terlapor_nim']) !== ''
+                    ? trim((string) $data['terlapor_nim'])
+                    : null;
+
+                $terlapor = $terlaporNim !== null
+                    ? Terlapor::query()->firstOrCreate(
+                        ['nim' => $terlaporNim],
+                        [
+                            'jurusan_id' => $jurusanId,
+                            'nama' => $terlaporNama,
+                        ],
+                    )
+                    : Terlapor::query()->create([
                         'jurusan_id' => $jurusanId,
+                        'nim' => null,
                         'nama' => $terlaporNama,
-                    ],
-                )
-                : Terlapor::query()->create([
+                    ]);
+
+                $now = Carbon::now();
+                $nomorLaporan = $this->generateNomorLaporan($now);
+                $tahunAkademik = $this->resolveTahunAkademik($now);
+
+                $laporan = Laporan::query()->create([
+                    'nomor_laporan' => $nomorLaporan,
+                    'tahun_akademik' => $tahunAkademik,
+                    'nama_pelapor' => trim((string) $data['nama_pelapor']),
+                    'no_hp_pelapor' => trim((string) $data['no_hp_pelapor']),
+                    'email_pelapor' => isset($data['email_pelapor']) && trim((string) $data['email_pelapor']) !== ''
+                        ? trim((string) $data['email_pelapor'])
+                        : null,
+                    'status_pelapor' => (string) $data['status_pelapor'],
+                    'terlapor_id' => $terlapor->id,
                     'jurusan_id' => $jurusanId,
-                    'nim' => null,
-                    'nama' => $terlaporNama,
+                    'kriteria_dugaan_id' => (int) $data['kriteria_dugaan_id'],
+                    'uraian' => trim((string) $data['uraian']),
+                    'tanggal_kejadian' => (string) $data['tanggal_kejadian'],
+                    'penerbit_dokumen' => isset($data['penerbit_dokumen']) && trim((string) $data['penerbit_dokumen']) !== ''
+                        ? trim((string) $data['penerbit_dokumen'])
+                        : null,
+                    'persetujuan_itikad_baik' => (bool) $data['persetujuan_itikad_baik'],
+                    'status' => StatusKasus::DIAJUKAN->value,
                 ]);
 
-            $now = Carbon::now();
-            $nomorLaporan = $this->generateNomorLaporan($now);
-            $tahunAkademik = $this->resolveTahunAkademik($now);
+                foreach ($buktiItems as $item) {
+                    $file = $item['file'];
+                    $storedPath = $file->store("bukti/{$laporan->nomor_laporan}", 'local');
 
-            $laporan = Laporan::query()->create([
-                'nomor_laporan' => $nomorLaporan,
-                'tahun_akademik' => $tahunAkademik,
-                'nama_pelapor' => trim((string) $data['nama_pelapor']),
-                'no_hp_pelapor' => trim((string) $data['no_hp_pelapor']),
-                'email_pelapor' => isset($data['email_pelapor']) && trim((string) $data['email_pelapor']) !== ''
-                    ? trim((string) $data['email_pelapor'])
-                    : null,
-                'status_pelapor' => (string) $data['status_pelapor'],
-                'terlapor_id' => $terlapor->id,
-                'jurusan_id' => $jurusanId,
-                'kriteria_dugaan_id' => (int) $data['kriteria_dugaan_id'],
-                'uraian' => trim((string) $data['uraian']),
-                'tanggal_kejadian' => (string) $data['tanggal_kejadian'],
-                'penerbit_dokumen' => isset($data['penerbit_dokumen']) && trim((string) $data['penerbit_dokumen']) !== ''
-                    ? trim((string) $data['penerbit_dokumen'])
-                    : null,
-                'persetujuan_itikad_baik' => (bool) $data['persetujuan_itikad_baik'],
-                'status' => StatusKasus::DIAJUKAN->value,
-            ]);
+                    if ($storedPath === false) {
+                        throw new RuntimeException('Gagal menyimpan berkas bukti.');
+                    }
 
-            foreach ($buktiItems as $item) {
-                $file = $item['file'];
-                $storedPath = $file->store("bukti/{$laporan->nomor_laporan}", 'local');
+                    $storedPaths[] = $storedPath;
 
-                if ($storedPath === false) {
-                    continue;
+                    Bukti::query()->create([
+                        'laporan_id' => $laporan->id,
+                        'jenis_bukti' => JenisBukti::from($item['jenis_bukti'])->value,
+                        'file_path' => $storedPath,
+                        'nama_file' => $file->getClientOriginalName(),
+                        'ukuran_byte' => (int) ($file->getSize() ?: 0),
+                    ]);
                 }
 
-                Bukti::query()->create([
-                    'laporan_id' => $laporan->id,
-                    'jenis_bukti' => JenisBukti::from($item['jenis_bukti'])->value,
-                    'file_path' => $storedPath,
-                    'nama_file' => $file->getClientOriginalName(),
-                    'ukuran_byte' => (int) ($file->getSize() ?: 0),
-                ]);
+                $komdisUsers = User::query()
+                    ->where('role', RoleUser::KOMDIS_PUSAT->value)
+                    ->get(['id']);
+
+                foreach ($komdisUsers as $komdisUser) {
+                    Notifikasi::query()->create([
+                        'user_id' => $komdisUser->id,
+                        'laporan_id' => $laporan->id,
+                        'judul' => "Laporan Baru: {$laporan->nomor_laporan}",
+                        'pesan' => 'Laporan dugaan pelanggaran baru telah masuk dan menunggu penapisan awal Komdis Pusat.',
+                    ]);
+                }
+
+                return $laporan;
+            });
+        } catch (Throwable $exception) {
+            if ($storedPaths !== []) {
+                Storage::disk('local')->delete($storedPaths);
             }
 
-            $komdisUsers = User::query()
-                ->where('role', RoleUser::KOMDIS_PUSAT->value)
-                ->get(['id']);
-
-            foreach ($komdisUsers as $komdisUser) {
-                Notifikasi::query()->create([
-                    'user_id' => $komdisUser->id,
-                    'laporan_id' => $laporan->id,
-                    'judul' => "Laporan Baru: {$laporan->nomor_laporan}",
-                    'pesan' => 'Laporan dugaan pelanggaran baru telah masuk dan menunggu penapisan awal Komdis Pusat.',
-                ]);
-            }
-
-            return $laporan;
-        });
+            throw $exception;
+        }
     }
 
     private function generateNomorLaporan(Carbon $date): string
