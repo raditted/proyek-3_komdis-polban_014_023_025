@@ -41,6 +41,12 @@ test('AC-01: komdis pusat dan direktur menerima shared props role yang sesuai di
     $komdisPusat = User::query()->where('email', 'komdis.pusat@polban.ac.id')->firstOrFail();
     $direktur = User::query()->where('email', 'direktur@polban.ac.id')->firstOrFail();
 
+    $expectedKomdisUnread = $komdisPusat->notifikasi()->whereNull('dibaca_pada')->count();
+    $expectedDirekturUnread = $direktur->notifikasi()->whereNull('dibaca_pada')->count();
+
+    expect($expectedKomdisUnread)->toBeGreaterThanOrEqual(1)
+        ->and($expectedDirekturUnread)->toBeGreaterThanOrEqual(1);
+
     $this->actingAs($komdisPusat)
         ->get(route('dashboard'))
         ->assertOk()
@@ -48,7 +54,7 @@ test('AC-01: komdis pusat dan direktur menerima shared props role yang sesuai di
             ->component('Dashboard')
             ->where('auth.user.role', RoleUser::KOMDIS_PUSAT->value)
             ->where('auth.user.role_label', 'Komdis Pusat')
-            ->where('notifications.unread_count', 1));
+            ->where('notifications.unread_count', $expectedKomdisUnread));
 
     $this->actingAs($direktur)
         ->get(route('dashboard'))
@@ -57,7 +63,7 @@ test('AC-01: komdis pusat dan direktur menerima shared props role yang sesuai di
             ->component('Dashboard')
             ->where('auth.user.role', RoleUser::DIREKTUR->value)
             ->where('auth.user.role_label', 'Direktur')
-            ->where('notifications.unread_count', 1));
+            ->where('notifications.unread_count', $expectedDirekturUnread));
 });
 
 test('AC-02: middleware role menolak tamu dan role yang tidak berwenang', function () {
