@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/card';
 import { dashboard } from '@/routes';
 import { index as kasusIndex } from '@/routes/kasus';
+import { pdf as detailKasusPdf } from '@/routes/report/kasus';
 import type {
     BreadcrumbItem,
     Jurusan,
@@ -267,12 +268,25 @@ function formatFileSize(bytes: number): string {
                 </p>
             </div>
 
-            <Button v-if="isKomdisPusat" as-child variant="outline" size="sm">
-                <Link :href="kasusIndex()">
-                    <ArrowLeft class="mr-1.5 size-4" />
-                    Kembali ke Daftar Kasus
-                </Link>
-            </Button>
+            <div class="flex flex-wrap gap-2">
+                <Button as-child variant="outline" size="sm">
+                    <a :href="detailKasusPdf.url(laporan.id)">
+                        <FileText class="mr-1.5 size-4" />
+                        Unduh PDF Detail
+                    </a>
+                </Button>
+                <Button
+                    v-if="isKomdisPusat"
+                    as-child
+                    variant="outline"
+                    size="sm"
+                >
+                    <Link :href="kasusIndex()">
+                        <ArrowLeft class="mr-1.5 size-4" />
+                        Kembali ke Daftar Kasus
+                    </Link>
+                </Button>
+            </div>
         </div>
 
         <!-- Banner Penolakan (jika Ditolak) -->
