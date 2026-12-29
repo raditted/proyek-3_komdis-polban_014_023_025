@@ -27,6 +27,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { dashboard } from '@/routes';
 import { decide, index } from '@/routes/direktur/keputusan';
+import { pdf as detailKasusPdf } from '@/routes/report/kasus';
 import type {
     BreadcrumbItem,
     Jurusan,
@@ -231,12 +232,20 @@ function formatDateTime(dateString: string | null | undefined): string {
                 </p>
             </div>
 
-            <Button as-child variant="outline" size="sm">
-                <Link :href="index()">
-                    <ArrowLeft class="mr-1.5 size-4" />
-                    Kembali
-                </Link>
-            </Button>
+            <div class="flex flex-wrap gap-2">
+                <Button as-child variant="outline" size="sm">
+                    <a :href="detailKasusPdf.url(laporan.id)">
+                        <FileText class="mr-1.5 size-4" />
+                        Unduh PDF Detail
+                    </a>
+                </Button>
+                <Button as-child variant="outline" size="sm">
+                    <Link :href="index()">
+                        <ArrowLeft class="mr-1.5 size-4" />
+                        Kembali
+                    </Link>
+                </Button>
+            </div>
         </div>
 
         <div class="grid gap-6 lg:grid-cols-3">
