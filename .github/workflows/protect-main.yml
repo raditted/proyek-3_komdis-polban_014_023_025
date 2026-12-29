@@ -26,7 +26,7 @@ jobs:
           echo "OK: Branch sumber valid (${HEAD_REF})."
 
       - name: Checkout Hasil Merge
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Validasi Kebersihan File Production
         run: |
