@@ -10,7 +10,7 @@ import {
     Tooltip,
 } from 'chart.js';
 import { BarChart3, Download, FileSpreadsheet, FileText } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Bar } from 'vue-chartjs';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Badge } from '@/components/ui/badge';
@@ -110,7 +110,20 @@ const status = ref(props.filters.status);
 const tanggalMulai = ref(props.filters.tanggal_mulai);
 const tanggalSelesai = ref(props.filters.tanggal_selesai);
 
-const activeQuery = computed(() => ({
+watch(
+    () => props.filters,
+    (next) => {
+        tahunAkademik.value = next.tahun_akademik;
+        jurusanId.value = next.jurusan_id ? String(next.jurusan_id) : '';
+        tingkat.value = next.tingkat;
+        status.value = next.status;
+        tanggalMulai.value = next.tanggal_mulai;
+        tanggalSelesai.value = next.tanggal_selesai;
+    },
+    { deep: true },
+);
+
+const draftQuery = computed(() => ({
     tahun_akademik: tahunAkademik.value || undefined,
     jurusan_id: jurusanId.value || undefined,
     tingkat: tingkat.value || undefined,
@@ -119,8 +132,32 @@ const activeQuery = computed(() => ({
     tanggal_selesai: tanggalSelesai.value || undefined,
 }));
 
-const pdfExportUrl = computed(() => pdf.url({ query: activeQuery.value }));
-const excelExportUrl = computed(() => excel.url({ query: activeQuery.value }));
+const appliedQuery = computed(() => ({
+    tahun_akademik: props.filters.tahun_akademik || undefined,
+    jurusan_id: props.filters.jurusan_id
+        ? String(props.filters.jurusan_id)
+        : undefined,
+    tingkat: props.filters.tingkat || undefined,
+    status: props.filters.status || undefined,
+    tanggal_mulai: props.filters.tanggal_mulai || undefined,
+    tanggal_selesai: props.filters.tanggal_selesai || undefined,
+}));
+
+const hasPendingFilterChanges = computed(
+    () =>
+        tahunAkademik.value !== props.filters.tahun_akademik ||
+        jurusanId.value !==
+            (props.filters.jurusan_id
+                ? String(props.filters.jurusan_id)
+                : '') ||
+        tingkat.value !== props.filters.tingkat ||
+        status.value !== props.filters.status ||
+        tanggalMulai.value !== props.filters.tanggal_mulai ||
+        tanggalSelesai.value !== props.filters.tanggal_selesai,
+);
+
+const pdfExportUrl = computed(() => pdf.url({ query: appliedQuery.value }));
+const excelExportUrl = computed(() => excel.url({ query: appliedQuery.value }));
 
 const jurusanChartData = computed(() => ({
     labels: props.chartByJurusan.map((item) => item.label),
@@ -166,7 +203,7 @@ const chartOptions = {
 
 function applyFilters(): void {
     router.get(
-        index.url({ query: activeQuery.value }),
+        index.url({ query: draftQuery.value }),
         {},
         {
             preserveState: true,
@@ -204,19 +241,41 @@ function resetFilters(): void {
                 </p>
             </div>
 
-            <div class="flex flex-wrap gap-2">
-                <Button as-child variant="outline" size="sm">
-                    <a :href="pdfExportUrl">
+            <div class="flex flex-col items-start gap-1.5 sm:items-end">
+                <div class="flex flex-wrap gap-2">
+                    <Button
+                        v-if="hasPendingFilterChanges"
+                        variant="outline"
+                        size="sm"
+                        disabled
+                    >
                         <Download class="mr-1.5 size-4" />
                         Ekspor PDF
-                    </a>
-                </Button>
-                <Button as-child size="sm">
-                    <a :href="excelExportUrl">
+                    </Button>
+                    <Button v-else as-child variant="outline" size="sm">
+                        <a :href="pdfExportUrl">
+                            <Download class="mr-1.5 size-4" />
+                            Ekspor PDF
+                        </a>
+                    </Button>
+                    <Button v-if="hasPendingFilterChanges" size="sm" disabled>
                         <FileSpreadsheet class="mr-1.5 size-4" />
                         Ekspor Excel
-                    </a>
-                </Button>
+                    </Button>
+                    <Button v-else as-child size="sm">
+                        <a :href="excelExportUrl">
+                            <FileSpreadsheet class="mr-1.5 size-4" />
+                            Ekspor Excel
+                        </a>
+                    </Button>
+                </div>
+                <p
+                    v-if="hasPendingFilterChanges"
+                    class="text-xs text-amber-600 dark:text-amber-400"
+                >
+                    Klik <strong>Terapkan Filter</strong> dulu agar hasil ekspor
+                    sesuai tabel.
+                </p>
             </div>
         </div>
 
